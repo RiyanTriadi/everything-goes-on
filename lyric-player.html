@@ -23,72 +23,66 @@
         width: 1080px;
         height: 1920px;
         overflow: hidden;
-        background: radial-gradient(
-          120% 80% at 50% 0%,
-          #2a1650 0%,
-          #0a0d1f 45%,
-          #05060f 100%
-        );
+        background: #0b0f1f;
         font-family: "JetBrains Mono", Consolas, ui-monospace, monospace;
       }
       #fx {
         position: absolute;
         inset: 0;
+        opacity: 0.35;
+        pointer-events: none;
+        z-index: 2;
       }
       #tilt {
         position: absolute;
         inset: 0;
+        transform: perspective(1400px) rotateY(-4deg) rotateX(2deg) rotateZ(-0.5deg);
+        will-change: transform;
       }
       #world {
         position: absolute;
         left: 0;
         top: 0;
-        width: 1240px;
+        width: 2400px;
         transform-origin: 0 0;
         will-change: transform;
       }
       #blur {
         position: absolute;
         inset: 0;
+        z-index: 3;
         pointer-events: none;
-        backdrop-filter: blur(7px);
-        -webkit-backdrop-filter: blur(7px);
+        backdrop-filter: blur(13px);
+        -webkit-backdrop-filter: blur(13px);
         -webkit-mask-image: linear-gradient(
           #000 0,
-          transparent 26%,
-          transparent 74%,
+          transparent 33%,
+          transparent 67%,
           #000 100%
         );
         mask-image: linear-gradient(
           #000 0,
-          transparent 26%,
-          transparent 74%,
+          transparent 33%,
+          transparent 67%,
           #000 100%
         );
       }
       #vig {
         position: absolute;
         inset: 0;
+        z-index: 4;
         pointer-events: none;
-        background:
-          linear-gradient(
-            115deg,
-            transparent 38%,
-            rgba(255, 255, 255, 0.06) 50%,
-            transparent 62%
-          ),
-          radial-gradient(
-            ellipse at center,
-            transparent 45%,
-            rgba(0, 0, 0, 0.7) 100%
-          );
+        background: radial-gradient(
+          ellipse at center,
+          transparent 35%,
+          rgba(0, 0, 0, 0.82) 100%
+        );
       }
       .win {
         background: #0b0f1f;
-        border: 2px solid #232a4a;
-        border-radius: 18px;
-        box-shadow: 0 0 90px rgba(120, 90, 255, 0.35);
-        overflow: hidden;
+        min-height: 2600px;
+        padding-left: 220px;
+        box-sizing: border-box;
       }
       .bar {
         display: flex;
@@ -118,7 +112,10 @@
         font-size: 18px;
       }
       #code {
-        padding: 22px 0;
+        padding: 28px 0;
+        height: 920px;
+        overflow: hidden;
+        box-sizing: border-box;
         font-size: 26px;
         line-height: 1.55;
         color: #eef1ff;
@@ -128,7 +125,15 @@
         min-height: 40.3px;
       }
       .r.act {
-        background: rgba(130, 150, 255, 0.09);
+        background: linear-gradient(
+          90deg,
+          rgba(255, 220, 140, 0.14) 0%,
+          rgba(130, 150, 255, 0.12) 45%,
+          rgba(130, 150, 255, 0.03) 100%
+        );
+        box-shadow:
+          inset 4px 0 0 rgba(255, 210, 74, 0.95),
+          0 0 28px rgba(130, 150, 255, 0.12);
       }
       .n {
         width: 70px;
@@ -144,7 +149,10 @@
         padding-left: calc(var(--i) * 2ch);
       }
       .t span {
-        text-shadow: 0 0 10px currentColor;
+        text-shadow:
+          calc(var(--ca, 0px) * -1) 0 2px rgba(255, 60, 110, 0.78),
+          var(--ca, 0px) 0 2px rgba(50, 230, 255, 0.78),
+          0 0 12px currentColor;
       }
       .k {
         color: #ff8a3d;
@@ -176,7 +184,9 @@
         margin-left: 2px;
         background: #fff;
         vertical-align: text-bottom;
-        box-shadow: 0 0 16px 5px rgba(110, 220, 255, 0.85);
+        box-shadow:
+          0 0 22px 8px rgba(255, 225, 130, 0.9),
+          0 0 48px 16px rgba(110, 220, 255, 0.55);
         animation: bl 1.05s steps(1) infinite;
       }
       @keyframes bl {
@@ -448,12 +458,21 @@
         code.appendChild(d);
       });
 
-      let termKey = "";
+      let termKey = "",
+        activeIdx = 0,
+        lastLineIdx = -1,
+        lineJumpAt = -10,
+        codeScroll = 0;
       function update(t) {
         let active = -1;
         rows.forEach((r, i) => {
           if (t >= r.t) active = i;
         });
+        activeIdx = Math.max(0, active);
+        if (activeIdx !== lastLineIdx) {
+          lastLineIdx = activeIdx;
+          lineJumpAt = t;
+        }
         rows.forEach((r, i) => {
           const started = t >= r.t;
           const n = started
@@ -483,31 +502,123 @@
         }
       }
 
-      // Kamera: posisi dihitung dari layout (offsetLeft/Top), jadi aman walau ada efek miring 3D
-      let cam = { s: 2, x: 270, y: 100 },
+      // Kamera: critically-damped spring + koreografi 3D & slow-motion sinkron clip.mp3
+      let cam = { s: 1.55, x: 460, y: 160, rx: 5, ry: -8, rz: -9 },
+        camV = { s: 0, x: 0, y: 0, rx: 0, ry: 0, rz: 0 },
         snap = true,
         last = performance.now();
+      function spring(val, v, to, omega, dt) {
+        const f = 1 + 2 * dt * omega,
+          oo = omega * omega,
+          hoo = dt * oo,
+          hhoo = dt * hoo,
+          d = 1 / (f + hhoo);
+        return [
+          (f * val + dt * v + hhoo * to) * d,
+          (v + hoo * (to - val)) * d,
+        ];
+      }
+      // Zona audio clip.mp3: [mulai, selesai, zoom, op, oz, rx, ry, rz]
+      const CUES = [
+        [0.0, 1.5, 1.65, 3.2, 2.0, 5.0, -8.5, -9.0], // synth intro: establishing miring dramatis
+        [16.3, 20.4, 3.35, 1.25, 0.95, 4.5, -9.0, -10.5], // "have to cry..." slow-mo macro + dutch tilt
+        [20.4, 21.8, 1.95, 7.5, 6.0, 2.0, 8.0, 8.5], // chorus drop! punch + swing sudut ke kanan
+        [28.6, 33.0, 3.25, 1.35, 1.05, 3.5, 7.5, 9.0], // "remember, darling" slow-mo macro miring kanan
+        [38.1, 43.9, 3.3, 1.15, 0.85, 4.0, -7.5, 6.5], // "so let's pretend..." breakdown intim slow-mo
+        [44.0, 45.5, 2.05, 6.8, 5.2, 2.5, -9.5, -9.0], // "cause when we're gone..." drop akhir
+        [45.5, 49.5, 3.45, 1.25, 0.95, 4.2, -8.0, 8.0], // "everything goes on" klimaks macro slow-mo
+      ];
+      const ANGLES = [
+        [3.5, -6.5, -7.5],
+        [4.0, 5.5, 6.0],
+        [3.0, -7.5, -6.5],
+        [4.5, 6.5, 7.0],
+      ];
       function target(t) {
-        const W = world.offsetWidth,
-          H = world.offsetHeight;
+        const W = world.offsetWidth;
         if (t >= T_TERM)
           return {
-            s: 1.35,
-            x: 400,
+            s: 1.48,
+            x: 620,
             y: term.offsetTop + term.offsetHeight * 0.55,
+            op: 2.8,
+            oz: 2.0,
+            rx: 1.5,
+            ry: -3.0,
+            rz: -1.2,
           };
         if (t >= T_OV)
-          return { s: Math.min(1000 / W, 1500 / H), x: W / 2, y: H / 2 };
+          return {
+            s: 1.02,
+            x: 740,
+            y: 620,
+            op: 2.0,
+            oz: 1.45,
+            rx: 1.2,
+            ry: -2.5,
+            rz: -1.0,
+          };
+        const act = code.querySelector(".r.act");
         const c =
           code.querySelector(".cur") ||
           [...code.querySelectorAll(".r")]
             .filter((e) => e.style.display !== "none")
             .pop();
-        if (!c) return cam;
+        if (!c) return { ...cam, op: 5, oz: 3.5 };
+
+        const r = rows[activeIdx];
+        const isDone = r ? t > r.t + r.d + 0.12 : false;
+        const isStruct = r ? !r.hl && r.code.trim().length <= 2 : false;
+        const hasHl = act ? !!act.querySelector(".hl") : false;
+        const cue = CUES.find(([a, b]) => t >= a && t < b);
+        const justSwitched = t - lineJumpAt < 0.45;
+        const ang = ANGLES[activeIdx % ANGLES.length];
+
+        let s = 2.45,
+          op = 6.5,
+          oz = 4.0,
+          rx = ang[0],
+          ry = ang[1],
+          rz = ang[2];
+        if (cue) {
+          [, , s, op, oz, rx, ry, rz] = cue;
+        } else if (activeIdx === 0) {
+          s = 1.65;
+          op = 3.5;
+          oz = 2.2;
+        } else if (isStruct || isDone) {
+          s = 1.72;
+          op = 2.8;
+          oz = 1.8;
+          rz *= 0.65;
+        } else if (hasHl) {
+          s = 3.05;
+          op = 1.8;
+          oz = 1.4;
+          rz *= 1.15;
+        }
+        // Saat baru berpindah baris, percepat kamera agar pas dengan tempo lagu
+        if (justSwitched) {
+          op = Math.max(op, 10.0);
+          oz = Math.max(oz, 5.5);
+        }
+
+        const halfW = 540 / s;
+        const rawX = c.offsetLeft + 45;
+        const yInCode = (act ? act.offsetTop : c.offsetTop) - code.offsetTop;
+        const targetScroll = Math.max(0, yInCode - code.clientHeight + 160);
+        codeScroll += (targetScroll - codeScroll) * 0.15;
+        code.scrollTop = codeScroll;
+
         return {
-          s: 2,
-          x: Math.min(W - 270, Math.max(270, c.offsetLeft)),
-          y: c.offsetTop + c.offsetHeight / 2,
+          s,
+          x: Math.min(W - halfW - 60, Math.max(halfW + 30, rawX)),
+          y: c.offsetTop - code.scrollTop + c.offsetHeight / 2,
+          op,
+          oz,
+          rx,
+          ry,
+          rz,
         };
       }
 
@@ -539,26 +650,42 @@
       }
 
       function frame(now) {
-        const dt = Math.min(0.1, (now - last) / 1000);
+        const dt = Math.min(0.05, (now - last) / 1000);
         last = now;
         const base =
           aud.ended && endAt
             ? aud.duration + (now - endAt) / 1000
             : aud.currentTime || 0;
-        const t = base + OFFSET,
-          sw = now / 1000;
+        const t = base + OFFSET;
         update(t);
-        const g = target(t),
-          a = snap ? 1 : 1 - Math.exp(-dt * (t >= T_OV ? 3 : 5));
-        cam = {
-          s: cam.s + (g.s - cam.s) * a,
-          x: cam.x + (g.x - cam.x) * a,
-          y: cam.y + (g.y - cam.y) * a,
-        };
+        const g = target(t);
+        if (snap) {
+          cam = { s: g.s, x: g.x, y: g.y, rx: g.rx, ry: g.ry, rz: g.rz };
+          camV = { s: 0, x: 0, y: 0, rx: 0, ry: 0, rz: 0 };
+        } else {
+          const [ns, vs] = spring(cam.s, camV.s, g.s, g.oz || 2.5, dt);
+          const [nx, vx] = spring(cam.x, camV.x, g.x, g.op || 4.0, dt);
+          const [ny, vy] = spring(cam.y, camV.y, g.y, g.op || 4.0, dt);
+          const oa = Math.min(4.2, (g.oz || 2.5) * 1.1);
+          const [nrx, vrx] = spring(cam.rx, camV.rx, g.rx, oa, dt);
+          const [nry, vry] = spring(cam.ry, camV.ry, g.ry, oa, dt);
+          const [nrz, vrz] = spring(cam.rz, camV.rz, g.rz, oa, dt);
+          cam = { s: ns, x: nx, y: ny, rx: nrx, ry: nry, rz: nrz };
+          camV = { s: vs, x: vx, y: vy, rx: vrx, ry: vry, rz: vrz };
+        }
         snap = false;
         world.style.transform = `translate(${540 - cam.x * cam.s}px,${960 - cam.y * cam.s}px) scale(${cam.s})`;
-        // miring perspektif + goyangan halus ala rekaman HP
-        tilt.style.transform = `perspective(1600px) rotateY(${-7 + Math.sin(sw * 0.55) * 1.4}deg) rotateX(${3 + Math.cos(sw * 0.7)}deg) rotateZ(${-1 + Math.sin(sw * 0.9) * 0.5}deg)`;
+        const panLeanY = Math.max(-6, Math.min(6, -camV.x * 0.0045));
+        const panLeanX = Math.max(-4, Math.min(4, camV.y * 0.004));
+        const ry = cam.ry + panLeanY;
+        const rx = cam.rx + panLeanX;
+        const rz = cam.rz;
+        tilt.style.transform = `perspective(1200px) rotateY(${ry.toFixed(2)}deg) rotateX(${rx.toFixed(2)}deg) rotateZ(${rz.toFixed(2)}deg)`;
+        const spd = Math.hypot(camV.x, camV.y) + Math.abs(camV.s) * 220;
+        const ca = Math.min(4.5, Math.max(0, (spd - 350) * 0.0032));
+        const mb = Math.min(2.2, Math.max(0, (spd - 450) * 0.0016));
+        code.style.setProperty("--ca", `${ca.toFixed(2)}px`);
+        world.style.filter = mb > 0.08 ? `blur(${mb.toFixed(2)}px)` : "none";
         particles(dt);
         requestAnimationFrame(frame);
       }
@@ -583,6 +710,11 @@
         ov.style.display = "none";
         endAt = 0;
         aud.currentTime = 0;
+        codeScroll = 0;
+        code.scrollTop = 0;
+        lastLineIdx = -1;
+        lineJumpAt = -10;
+        camV = { s: 0, x: 0, y: 0, rx: 0, ry: 0, rz: 0 };
         snap = true;
         aud.play();
       }
@@ -603,6 +735,11 @@
           aud.pause();
           endAt = 0;
           aud.currentTime = 0;
+          codeScroll = 0;
+          code.scrollTop = 0;
+          lastLineIdx = -1;
+          lineJumpAt = -10;
+          camV = { s: 0, x: 0, y: 0, rx: 0, ry: 0, rz: 0 };
           snap = true;
           ov.style.display = "flex";
         } else if (e.key === "[" || e.key === "]") {
