@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <title>Coding Lyric Video - Everything Goes On</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: #000;
+        overflow: hidden;
+      }
+      #stage {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 1080px;
+        height: 1920px;
+        overflow: hidden;
+        background: radial-gradient(
+          120% 80% at 50% 0%,
+          #2a1650 0%,
+          #0a0d1f 45%,
+          #05060f 100%
+        );
+        font-family: "JetBrains Mono", Consolas, ui-monospace, monospace;
+      }
+      #fx {
+        position: absolute;
+        inset: 0;
+      }
+      #tilt {
+        position: absolute;
+        inset: 0;
+      }
+      #world {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 1240px;
+        transform-origin: 0 0;
+        will-change: transform;
+      }
+      #blur {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        backdrop-filter: blur(7px);
+        -webkit-backdrop-filter: blur(7px);
+        -webkit-mask-image: linear-gradient(
+          #000 0,
+          transparent 26%,
+          transparent 74%,
+          #000 100%
+        );
+        mask-image: linear-gradient(
+          #000 0,
+          transparent 26%,
+          transparent 74%,
+          #000 100%
+        );
+      }
+      #vig {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(
+            115deg,
+            transparent 38%,
+            rgba(255, 255, 255, 0.06) 50%,
+            transparent 62%
+          ),
+          radial-gradient(
+            ellipse at center,
+            transparent 45%,
+            rgba(0, 0, 0, 0.7) 100%
+          );
+      }
+      .win {
+        background: #0b0f1f;
+        border: 2px solid #232a4a;
+        border-radius: 18px;
+        box-shadow: 0 0 90px rgba(120, 90, 255, 0.35);
+        overflow: hidden;
+      }
+      .bar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 16px 22px;
+        background: #11162b;
+        color: #8a93b8;
+        font-size: 22px;
+      }
+      .dot {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+      }
+      .tab {
+        margin-left: 20px;
+        padding: 6px 16px;
+        background: #0b0f1f;
+        border-radius: 8px;
+        color: #dfe6ff;
+      }
+      .crumb {
+        padding: 9px 24px;
+        background: #0d1124;
+        color: #6b749c;
+        font-size: 18px;
+      }
+      #code {
+        padding: 22px 0;
+        font-size: 26px;
+        line-height: 1.55;
+        color: #eef1ff;
+      }
+      .r {
+        display: flex;
+        min-height: 40.3px;
+      }
+      .r.act {
+        background: rgba(130, 150, 255, 0.09);
+      }
+      .n {
+        width: 70px;
+        flex: none;
+        text-align: right;
+        padding-right: 24px;
+        color: #4a5382;
+        user-select: none;
+      }
+      .t {
+        flex: 1;
+        white-space: pre;
+        padding-left: calc(var(--i) * 2ch);
+      }
+      .t span {
+        text-shadow: 0 0 10px currentColor;
+      }
+      .k {
+        color: #ff8a3d;
+      }
+      .f {
+        color: #ffc247;
+      }
+      .p {
+        color: #5ef0ff;
+      }
+      .i {
+        color: #eef1ff;
+      }
+      .x {
+        color: #8a93b8;
+      }
+      .hl {
+        background: #19e3d0;
+        color: #041016 !important;
+        border-radius: 6px;
+        padding: 0 4px;
+        box-shadow: 0 0 22px #19e3d0;
+        text-shadow: none !important;
+      }
+      .cur {
+        display: inline-block;
+        width: 0.55ch;
+        height: 1.15em;
+        margin-left: 2px;
+        background: #fff;
+        vertical-align: text-bottom;
+        box-shadow: 0 0 16px 5px rgba(110, 220, 255, 0.85);
+        animation: bl 1.05s steps(1) infinite;
+      }
+      @keyframes bl {
+        50% {
+          opacity: 0;
+        }
+      }
+      .term {
+        border-top: 2px solid #232a4a;
+        background: #080b18;
+        padding: 0 28px 24px;
+        font-size: 26px;
+        line-height: 1.6;
+        color: #e8ecff;
+      }
+      .tabs {
+        display: flex;
+        gap: 34px;
+        padding: 14px 0;
+        font-size: 18px;
+        color: #5d668f;
+        letter-spacing: 2px;
+      }
+      .tabs b {
+        color: #fff;
+        border-bottom: 3px solid #ffd24a;
+        padding-bottom: 6px;
+      }
+      .st {
+        background: #ffd24a;
+        color: #241a00;
+        font-size: 20px;
+        font-weight: 700;
+        padding: 8px 22px;
+        display: flex;
+        justify-content: space-between;
+      }
+      #ov {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: rgba(0, 0, 0, 0.88);
+        color: #fff;
+        font:
+          18px system-ui,
+          sans-serif;
+        z-index: 9;
+        text-align: center;
+        padding: 20px;
+      }
+      #ov button {
+        font: 700 22px system-ui;
+        padding: 14px 38px;
+        border: 0;
+        border-radius: 12px;
+        background: #ffd24a;
+        cursor: pointer;
+      }
+      #msg {
+        color: #ff9e9e;
+      }
+      #toast {
+        position: fixed;
+        left: 16px;
+        top: 16px;
+        background: #000a;
+        color: #fff;
+        font: 16px system-ui;
+        padding: 8px 14px;
+        border-radius: 8px;
+        opacity: 0;
+        transition: opacity 0.3s;
+        z-index: 8;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="stage">
+      <canvas id="fx"></canvas>
+      <div id="tilt">
+        <div id="world">
+          <div class="win">
+            <div class="bar">
+              <span class="dot" style="background: #ff5f57"></span
+              ><span class="dot" style="background: #febc2e"></span
+              ><span class="dot" style="background: #28c840"></span
+              ><span class="tab">everythingGoesOn.ts</span>
+            </div>
+            <div class="crumb">src › porter-robinson › ƒ everythingGoesOn</div>
+            <div id="code"></div>
+            <div class="term">
+              <div class="tabs">
+                <span>MASALAH</span><span>KELUARAN</span><b>TERMINAL</b
+                ><span>KONSOL</span>
+              </div>
+              <div>
+                <span class="x">~/porter-robinson</span>
+                <span class="f">❯</span> <span id="cmd"></span>
+              </div>
+              <div id="res" style="display: none; color: #6dffb0">
+                ✓ selesai
+              </div>
+            </div>
+            <div class="st">
+              <span>⎇ utama*&nbsp;&nbsp;&nbsp;</span
+              ><span>TypeScript</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="blur"></div>
+      <div id="vig"></div>
+    </div>
+
+    <div id="ov">
+      <div style="font-size: 26px; font-weight: 700">Coding Lyric Video</div>
+      <button id="go">▶ Mulai</button>
+      <div id="msg"></div>
+      <div>
+        Audio tidak termuat otomatis? Pilih <b>clip.mp3</b>:
+        <input type="file" id="file" accept="audio/*" />
+      </div>
+      <div style="color: #9aa3c7">
+        Tombol: <b>R</b> ulang · <b>Spasi</b> jeda · <b>[</b> dan <b>]</b> geser
+        sinkron 0,1 detik · <b>T</b> tampilkan waktu audio
+      </div>
+    </div>
+    <div id="toast"></div>
+    <audio id="aud" src="clip.mp3" preload="auto"></audio>
+
+    <!-- Format: detik|kata yang di-highlight|baris kode. Detik "-" = baris struktur (kurung, baris kosong) yang diketik cepat setelah baris sebelumnya -->
+    <script id="src" type="text/plain">
+      1.5|waves|  if (but.if(I, was).gone.tomorrow.wont(the, waves).crash.on) {
+      7.2|sun|    is.it.selfish(that, im).happy.as(we, pass).the.setting(sun);
+      13.2|overcast|    someday.ill(be).overcast.but(you, wont).have.to(cry);
+      -||  }
+      -||
+      20.5|grieving|  if (cause.well.do(the, grieving).while(im).by(your).side(I, said)) {
+      27|remember|    dont.try.to(make, yourself).remember(darling);
+      33|story|    dont.look.for(me).im.just(a, story).youve.been(told);
+      -||  }
+      38.2|pretend|  so.lets.pretend(a, little).longer;
+      44|everything|  cause.when(were).gone.everything.goes.on;
+      -||}
+      -||
+      -||everythingGoesOn();
+    </script>
+
+    <script>
+      const $ = (id) => document.getElementById(id);
+      let OFFSET = 0; // positif = kode muncul lebih awal. Bisa diubah dengan tombol [ dan ]
+      const HEAD = "async function everythingGoesOn() {",
+        CMD = "bun run everythingGoesOn.ts";
+      // Kolom pertama yang bukan angka (misalnya "-") = baris struktur (kurung, baris kosong), apa pun karakternya
+      const SRC = $("src")
+        .textContent.replace(/\r/g, "")
+        .split("\n")
+        .filter((l) => l.trim() !== "")
+        .map((l) => {
+          const a = l.split("|"),
+            raw = a.slice(2).join("|"),
+            code = raw.trimStart(),
+            n = parseFloat(a[0]);
+          return {
+            t: isNaN(n) ? null : n,
+            hl: (a[1] || "").trim(),
+            code: code.trimEnd(),
+            ind: Math.floor((raw.length - code.length) / 2),
+          };
+        });
+
+      // Jadwal baris: header, lalu baris lirik (sesuai timing) dan baris struktur
+      const rows = [{ t: 0, d: 1.3, code: HEAD, ind: 0, hl: "" }];
+      let pe = 1.3;
+      SRC.forEach((l, i) => {
+        let r;
+        if (l.t === null)
+          r = { t: pe + 0.12, d: Math.max(0.2, l.code.length * 0.035) };
+        else {
+          const nx = SRC.slice(i + 1).find((x) => x.t !== null);
+          r = { t: l.t, d: ((nx ? nx.t : l.t + 5.5) - l.t) * 0.85 };
+        }
+        Object.assign(r, { code: l.code, ind: l.ind, hl: l.hl });
+        rows.push(r);
+        pe = r.t + r.d;
+      });
+      const T_END = pe,
+        T_OV = T_END + 0.7,
+        T_TERM = T_OV + 1.4,
+        T_CMD = T_TERM + 0.3,
+        T_CMDEND = T_CMD + 1.5,
+        T_RES = T_CMDEND + 0.7;
+      const bad = rows.findIndex((r) => !isFinite(r.t) || !isFinite(r.d));
+      if (bad >= 0)
+        $("msg").textContent =
+          "Jadwal tidak valid pada baris ke-" +
+          (bad + 1) +
+          ". Periksa blok data (format: detik|kata|kode).";
+
+      // Tokenizer + syntax highlight
+      const RE = /(\s+)|([A-Za-z_$][\w$]*)|([^\sA-Za-z_$]+)/g;
+      const esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+      function tok(s, hl) {
+        const out = [];
+        let m,
+          prev = "";
+        RE.lastIndex = 0;
+        while ((m = RE.exec(s))) {
+          const x = m[0];
+          let c;
+          if (m[1]) c = "w";
+          else if (m[2]) {
+            const kw = /^(async|function|if|while)$/.test(x) && prev !== ".";
+            c = kw
+              ? "k"
+              : s[RE.lastIndex] === "("
+                ? "f"
+                : prev === "."
+                  ? "p"
+                  : "i";
+            prev = "";
+            if (hl && x === hl) c += " hl";
+          } else {
+            c = "x";
+            prev = x.slice(-1);
+          }
+          out.push([c, x]);
+        }
+        return out;
+      }
+      function html(toks, n) {
+        let h = "",
+          c = 0;
+        for (const [k, x] of toks) {
+          if (c >= n) break;
+          const part = x.slice(0, n - c);
+          c += part.length;
+          h += k === "w" ? esc(part) : `<span class="${k}">${esc(part)}</span>`;
+        }
+        return h;
+      }
+
+      const stage = $("stage"),
+        tilt = $("tilt"),
+        world = $("world"),
+        code = $("code"),
+        cmd = $("cmd"),
+        res = $("res"),
+        aud = $("aud"),
+        ov = $("ov"),
+        msg = $("msg"),
+        tt = $("toast"),
+        term = document.querySelector(".term");
+
+      rows.forEach((r, i) => {
+        r.tk = tok(r.code, r.hl);
+        r.len = r.code.length;
+        r.key = "";
+        const d = document.createElement("div");
+        d.className = "r";
+        d.style.display = "none";
+        d.innerHTML = `<span class="n">${i + 1}</span><span class="t" style="--i:${r.ind}"></span>`;
+        r.el = d;
+        r.tx = d.lastChild;
+        code.appendChild(d);
+      });
+
+      let termKey = "";
+      function update(t) {
+        let active = -1;
+        rows.forEach((r, i) => {
+          if (t >= r.t) active = i;
+        });
+        rows.forEach((r, i) => {
+          const started = t >= r.t;
+          const n = started
+            ? Math.min(r.len, Math.floor(((t - r.t) / r.d) * r.len))
+            : 0;
+          const cur = t < T_OV && i === active;
+          const key = started + "|" + n + "|" + cur;
+          if (key === r.key) return;
+          r.key = key;
+          r.el.style.display = started ? "flex" : "none";
+          r.el.classList.toggle("act", cur);
+          r.tx.innerHTML = html(r.tk, n) + (cur ? '<i class="cur"></i>' : "");
+        });
+        const cn =
+          t < T_CMD
+            ? 0
+            : Math.min(
+                CMD.length,
+                Math.floor(((t - T_CMD) / (T_CMDEND - T_CMD)) * CMD.length),
+              );
+        const tcur = t >= T_TERM && t < T_RES ? '<i class="cur"></i>' : "";
+        const tk = cn + "|" + tcur + "|" + (t >= T_RES);
+        if (tk !== termKey) {
+          termKey = tk;
+          cmd.innerHTML = CMD.slice(0, cn) + tcur;
+          res.style.display = t >= T_RES ? "block" : "none";
+        }
+      }
+
+      // Kamera: posisi dihitung dari layout (offsetLeft/Top), jadi aman walau ada efek miring 3D
+      let cam = { s: 2, x: 270, y: 100 },
+        snap = true,
+        last = performance.now();
+      function target(t) {
+        const W = world.offsetWidth,
+          H = world.offsetHeight;
+        if (t >= T_TERM)
+          return {
+            s: 1.35,
+            x: 400,
+            y: term.offsetTop + term.offsetHeight * 0.55,
+          };
+        if (t >= T_OV)
+          return { s: Math.min(1000 / W, 1500 / H), x: W / 2, y: H / 2 };
+        const c =
+          code.querySelector(".cur") ||
+          [...code.querySelectorAll(".r")]
+            .filter((e) => e.style.display !== "none")
+            .pop();
+        if (!c) return cam;
+        return {
+          s: 2,
+          x: Math.min(W - 270, Math.max(270, c.offsetLeft)),
+          y: c.offsetTop + c.offsetHeight / 2,
+        };
+      }
+
+      // Partikel latar
+      const fx = $("fx"),
+        cx = fx.getContext("2d");
+      fx.width = 1080;
+      fx.height = 1920;
+      const P = Array.from({ length: 45 }, () => ({
+        x: Math.random() * 1080,
+        y: Math.random() * 1920,
+        r: 1 + Math.random() * 3,
+        v: 8 + Math.random() * 20,
+        a: 0.2 + Math.random() * 0.5,
+      }));
+      function particles(dt) {
+        cx.clearRect(0, 0, 1080, 1920);
+        for (const p of P) {
+          p.y -= p.v * dt;
+          if (p.y < -5) {
+            p.y = 1925;
+            p.x = Math.random() * 1080;
+          }
+          cx.fillStyle = `rgba(190,170,255,${p.a})`;
+          cx.beginPath();
+          cx.arc(p.x, p.y, p.r, 0, 7);
+          cx.fill();
+        }
+      }
+
+      function frame(now) {
+        const dt = Math.min(0.1, (now - last) / 1000);
+        last = now;
+        const base =
+          aud.ended && endAt
+            ? aud.duration + (now - endAt) / 1000
+            : aud.currentTime || 0;
+        const t = base + OFFSET,
+          sw = now / 1000;
+        update(t);
+        const g = target(t),
+          a = snap ? 1 : 1 - Math.exp(-dt * (t >= T_OV ? 3 : 5));
+        cam = {
+          s: cam.s + (g.s - cam.s) * a,
+          x: cam.x + (g.x - cam.x) * a,
+          y: cam.y + (g.y - cam.y) * a,
+        };
+        snap = false;
+        world.style.transform = `translate(${540 - cam.x * cam.s}px,${960 - cam.y * cam.s}px) scale(${cam.s})`;
+        // miring perspektif + goyangan halus ala rekaman HP
+        tilt.style.transform = `perspective(1600px) rotateY(${-7 + Math.sin(sw * 0.55) * 1.4}deg) rotateX(${3 + Math.cos(sw * 0.7)}deg) rotateZ(${-1 + Math.sin(sw * 0.9) * 0.5}deg)`;
+        particles(dt);
+        requestAnimationFrame(frame);
+      }
+
+      function fit() {
+        stage.style.transform = `translate(-50%,-50%) scale(${Math.min(innerWidth / 1080, innerHeight / 1920)})`;
+      }
+      addEventListener("resize", fit);
+      fit();
+
+      function toast(s) {
+        tt.textContent = s;
+        tt.style.opacity = 1;
+        clearTimeout(tt._h);
+        tt._h = setTimeout(() => (tt.style.opacity = 0), 1300);
+      }
+      let endAt = 0;
+      aud.onended = () => {
+        endAt = performance.now();
+      }; // setelah audio habis, jam video lanjut sampai terminal selesai
+      function start() {
+        ov.style.display = "none";
+        endAt = 0;
+        aud.currentTime = 0;
+        snap = true;
+        aud.play();
+      }
+      $("go").onclick = start;
+      $("file").onchange = (e) => {
+        const f = e.target.files[0];
+        if (f) {
+          aud.src = URL.createObjectURL(f);
+          msg.textContent = "";
+        }
+      };
+      aud.onerror = () => {
+        msg.textContent =
+          "clip.mp3 tidak ditemukan di folder yang sama dengan file ini. Pilih file manual di bawah.";
+      };
+      document.onkeydown = (e) => {
+        if (e.key === "r" || e.key === "R") {
+          aud.pause();
+          endAt = 0;
+          aud.currentTime = 0;
+          snap = true;
+          ov.style.display = "flex";
+        } else if (e.key === "[" || e.key === "]") {
+          OFFSET =
+            Math.round((OFFSET + (e.key === "]" ? 0.1 : -0.1)) * 10) / 10;
+          toast(
+            "Offset " +
+              (OFFSET > 0 ? "+" : "") +
+              OFFSET.toFixed(1) +
+              " dtk (" +
+              (OFFSET > 0
+                ? "kode lebih awal"
+                : OFFSET < 0
+                  ? "kode lebih lambat"
+                  : "normal") +
+              ")",
+          );
+        } else if (e.key === "t" || e.key === "T") {
+          toast("Waktu audio: " + aud.currentTime.toFixed(1) + " dtk");
+        } else if (e.key === " " && ov.style.display === "none") {
+          e.preventDefault();
+          aud.paused ? aud.play() : aud.pause();
+        }
+      };
+      requestAnimationFrame(frame);
+    </script>
+  </body>
+</html>
